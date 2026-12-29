@@ -1,0 +1,28 @@
+name: Gerar video
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 12 * * *"
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu
+      - run: pip install edge-tts pillow
+      - run: python gerar*.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: publicar
+        uses: actions/deploy-pages@v4
