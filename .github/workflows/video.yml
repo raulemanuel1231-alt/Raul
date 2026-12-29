@@ -26,7 +26,7 @@ jobs:
           python - <<'FIM'
           import glob, subprocess, sys
           g = {"__name__": "video"}
-          exec(open(glob.glob("gerar*.py")[0], encoding="utf-8").read(), g)
+          exec(open(glob.glob("estilo*.py")[0], encoding="utf-8").read(), g)
           for n, frase in enumerate(g["frases"]):
               subprocess.run([sys.executable, "-m", "piper", "-m", "pt_BR-faber-medium", "-f", f"f{n}.mp3", "--", frase], check=True)
           g["montar"]()
