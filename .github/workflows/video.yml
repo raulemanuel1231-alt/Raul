@@ -282,6 +282,37 @@ jobs:
           open("site/index.html", "w").write('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="background:#111;text-align:center"><video src="video.mp4?v=' + os.environ.get("GITHUB_RUN_ID", "1") + '" controls playsinline style="max-width:100%;max-height:90vh"></video>')
           FIM
           python juntar.py
+      - name: Musica triste
+        run: |
+          cat > musica.py <<'FIM'
+          import math, struct, subprocess, wave
+          R = 22050
+          dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "site/video.mp4"]))
+          som = [0.0] * int(dur * R)
+          acordes = [(220, 261.63, 329.63), (174.61, 220, 261.63), (130.81, 196, 329.63), (196, 246.94, 293.66)]
+          t, i = 0.0, 0
+          while t < dur:
+              acorde = acordes[(i // 6) % 4]
+              nota = acorde[(0, 1, 2, 1, 2, 1)[i % 6]] * 2
+              notas = [(nota, 0.5)] + ([(acorde[0] / 2, 0.45)] if i % 6 == 0 else [])
+              for f, forca in notas:
+                  ini = int(t * R)
+                  for k in range(min(int(2.2 * R), len(som) - ini)):
+                      s = k / R
+                      env = min(s * 80, 1) * math.exp(-s * 2.2)
+                      som[ini + k] += forca * env * (math.sin(2 * math.pi * f * s) + 0.3 * math.sin(4 * math.pi * f * s))
+              t += 0.55
+              i += 1
+          pico = max(map(abs, som))
+          w = wave.open("musica.wav", "wb")
+          w.setparams((1, 2, R, 0, "NONE", ""))
+          w.writeframes(b"".join(struct.pack("<h", int(v / pico * 26000)) for v in som))
+          w.close()
+          filtro = f"[0:a]loudnorm=I=-15:TP=-1.5,aresample=44100[v];[1:a]aresample=44100,volume=0.22,afade=t=out:st={max(dur - 2, 0)}:d=2[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
+          subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "site/video.mp4", "-i", "musica.wav", "-filter_complex", filtro, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-movflags", "+faststart", "final.mp4"], check=True)
+          subprocess.run(["mv", "final.mp4", "site/video.mp4"], check=True)
+          FIM
+          python musica.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
