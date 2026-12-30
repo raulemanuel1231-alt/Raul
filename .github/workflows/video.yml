@@ -6,11 +6,14 @@ permissions:
   pages: write
   id-token: write
 jobs:
-  gerar:
+  episodio:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.publicar.outputs.page_url }}
+    strategy:
+      fail-fast: false
+      matrix:
+        ep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    env:
+      EP: ${{ matrix.ep }}
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -21,16 +24,10 @@ jobs:
       - name: Criar narracao
         run: |
           cat > voz.py <<'FIM'
-          import json, subprocess, sys
-          FRASES = [
-              "Meu pai vendeu a moto que ele mais amava.",
-              "E nunca me contou o motivo.",
-              "Fiquei com raiva e parei de falar com ele.",
-              "Um mês depois, achei um papel na gaveta.",
-              "Era o recibo da minha faculdade.",
-              "Ele trocou o sonho dele pelo meu.",
-              "Naquela noite, eu só consegui abraçar meu pai.",
-          ]
+          import json, os, subprocess, sys
+          EPS = [{"titulo": "A moto", "cenas": [["moto", "Meu pai vendeu a moto que ele mais amava."], ["pt", "E nunca me contou o motivo."], ["br", "Fiquei com raiva e parei de falar com ele."], ["pa", "Um mês depois, achei um papel na gaveta."], ["fs", "Era o recibo da minha faculdade."], ["ab", "Naquela noite, eu só consegui abraçar meu pai."]]}, {"titulo": "O segredo", "cenas": [["co", "No café, perguntei por que ele escondeu."], ["pt", "Ele disse que não queria me preocupar."], ["ft", "Eu lembrei de tudo que falei com raiva."], ["ft", "E senti vergonha."], ["co", "Pai, me desculpa."], ["ab", "Ele respondeu que já tinha desculpado."]]}, {"titulo": "O ônibus", "cenas": [["pt", "Sem a moto, ele acordava às quatro da manhã."], ["pt", "Pegava dois ônibus para trabalhar."], ["pf", "Mesmo assim, sorria na hora do jantar."], ["fs", "Um dia, vi os pés dele cheios de bolhas."], ["ft", "Ele nunca reclamou."], ["co", "Foi aí que eu decidi ajudar."]]}, {"titulo": "O emprego", "cenas": [["co", "Contei que ia procurar um emprego."], ["br", "Ele não gostou nada da ideia."], ["pt", "Tinha medo que eu largasse os estudos."], ["co", "Prometi que daria conta dos dois."], ["pf", "Ele ficou em silêncio e depois sorriu."], ["ab", "Disse que tinha orgulho de mim."]]}, {"titulo": "A foto", "cenas": [["pa", "Achei uma foto antiga no armário."], ["fs", "Era ele, jovem, com um diploma em branco na mão."], ["co", "Perguntei o que aquilo significava."], ["pt", "Ele contou que parou de estudar quando eu nasci."], ["ft", "O sonho dele ficou guardado por vinte anos."], ["ff", "Então tive uma ideia."]]}, {"titulo": "A matrícula", "cenas": [["ff", "Juntei meu primeiro salário."], ["pa", "Fiz uma matrícula no nome dele."], ["co", "Entreguei o papel no jantar."], ["pt", "Ele disse que já estava velho para isso."], ["br", "Eu respondi que não aceitava desculpa."], ["pf", "E ele começou a rir."]]}, {"titulo": "Primeiro dia", "cenas": [["pt", "No primeiro dia de aula, ele tremia."], ["co", "Arrumei a gola da camisa dele."], ["ff", "Parecia que eu era a mãe."], ["pt", "Ele perguntou se iam rir dele."], ["co", "Eu disse que o importante era começar."], ["pf", "Ele voltou para casa feliz como criança."]]}, {"titulo": "A prova", "cenas": [["pt", "Na véspera da prova, ele quis desistir."], ["pt", "Disse que não entendia matemática."], ["co", "Passamos a noite estudando juntos."], ["ff", "Erramos muito e rimos mais ainda."], ["fs", "De manhã, ele dormia sobre o caderno."], ["pf", "Mas passou com nota sete."]]}, {"titulo": "A surpresa", "cenas": [["ff", "No aniversário dele, preparei uma surpresa."], ["moto", "Era uma moto usada, igual à antiga."], ["fs", "Ele ficou parado, sem acreditar."], ["pt", "Perguntou quanto eu tinha gastado."], ["co", "Eu disse que certas coisas não têm preço."], ["ab", "E ganhei o abraço mais forte da vida."]]}, {"titulo": "A formatura", "cenas": [["ff", "Chegou o dia da minha formatura."], ["pf", "Meu pai estava na primeira fila."], ["co", "Entreguei o diploma nas mãos dele."], ["pt", "Ele chorou na frente de todo mundo."], ["ff", "Porque aquela vitória era de nós dois."], ["ab", "Amor de pai é assim, cuida em silêncio."]]}]
+          N = int(os.environ['EP'])
+          FRASES = [f for _, f in EPS[N - 1]['cenas']]
           FPS = 12
           quadros = []
           for n, frase in enumerate(FRASES):
@@ -38,7 +35,7 @@ jobs:
               subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"f{n}.raw.wav", "-af", "apad=pad_dur=0.35", "-ar", "44100", "-ac", "1", f"f{n}.wav"], check=True)
               d = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f"f{n}.wav"]))
               quadros.append(round(d * FPS))
-          json.dump({"frases": FRASES, "quadros": quadros, "fps": FPS}, open("dados.json", "w"))
+          json.dump({"frases": FRASES, "quadros": quadros, "fps": FPS, "planos": [p for p, _ in EPS[N - 1]["cenas"]], "titulo": f"PARTE {N}: " + EPS[N - 1]["titulo"].upper()}, open("dados.json", "w"))
           open("lista.txt", "w").writelines(f"file 'f{n}.wav'\n" for n in range(len(FRASES)))
           subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-i", "lista.txt", "voz.wav"], check=True)
           FIM
@@ -123,7 +120,14 @@ jobs:
                   tubo((s * 0.45, 0, 1.55), (s * 0.75, -0.1, 0.85), 0.13, camisa, g)
                   esfera((s * 0.78, -0.12, 0.76), (0.15, 0.15, 0.15), PELE, g)
               esfera((0, 0, 2.35), (0.62, 0.58, 0.62), PELE, g)
-              esfera((0, 0.1, 2.6), (0.68, 0.62, 0.48), cabelo, g)
+              if longo:
+                  esfera((0, 0.1, 2.6), (0.68, 0.62, 0.48), cabelo, g)
+              else:
+                  esfera((0, 0.08, 2.78), (0.6, 0.55, 0.3), cabelo, g)
+                  esfera((0, -0.28, 1.83), (0.42, 0.33, 0.15), cabelo, g)
+                  for s in (-1, 1):
+                      tubo((0, -0.64, 2.13), (s * 0.24, -0.58, 2.08), 0.045, cabelo, g)
+                  esfera((0, 0, 1.45), (0.68, 0.45, 0.35), camisa, g)
               if longo:
                   esfera((0, 0.3, 2.05), (0.7, 0.35, 0.8), cabelo, g)
               for s in (-1, 1):
@@ -222,20 +226,23 @@ jobs:
           cena.view_settings.view_transform = "Standard"
 
           # pai_x, filha_x, humor do pai, humor da filha, quem aparece, extra, alvo, distancia
-          TOMADAS = [
-              (-1.3, None, "triste", "neutro", "moto", (0.1, 0, 1.6), 9.5),
-              (0, None, "triste", "neutro", "", (0, 0, 2.2), 5.5),
-              (1.1, -0.9, "triste", "raiva", "", (0, 0, 1.9), 8.5),
-              (None, 0, "neutro", "neutro", "papel", (0, 0, 1.9), 6.5),
-              (None, 0, "neutro", "surpresa", "papel", (0, 0, 2.2), 5.0),
-              (-0.85, 0.85, "feliz", "triste", "", (0, 0, 2.0), 8.0),
-              (-0.48, 0.48, "feliz", "feliz", "coracoes", (0, 0, 2.2), 7.0),
-          ]
+          TOMADAS = {
+              "moto": (-1.3, None, "feliz", "neutro", "moto", (0.1, 0, 1.6), 9.5),
+              "pt": (0, None, "triste", "neutro", "", (0, 0, 2.2), 5.5),
+              "pf": (0, None, "feliz", "neutro", "", (0, 0, 2.2), 5.5),
+              "br": (1.1, -0.9, "triste", "raiva", "", (0, 0, 1.9), 8.5),
+              "pa": (None, 0, "neutro", "neutro", "papel", (0, 0, 1.9), 6.5),
+              "fs": (None, 0, "neutro", "surpresa", "", (0, 0, 2.2), 5.0),
+              "ft": (None, 0, "neutro", "triste", "", (0, 0, 2.2), 5.5),
+              "ff": (None, 0, "neutro", "feliz", "", (0, 0, 2.2), 5.5),
+              "co": (-0.85, 0.85, "neutro", "neutro", "", (0, 0, 2.0), 8.0),
+              "ab": (-0.48, 0.48, "feliz", "feliz", "coracoes", (0, 0, 2.2), 7.0),
+          }
 
           os.makedirs("quadros", exist_ok=True)
           total = 0
           for n, qtd in enumerate(dados["quadros"]):
-              px, fx, hp, hf, extra, alvo, dist = TOMADAS[n]
+              px, fx, hp, hf, extra, alvo, dist = TOMADAS[dados["planos"][n]]
               for k in range(qtd):
                   a = k / max(qtd - 1, 1)
                   for g, x, r, h in ((pai, px, rpai, hp), (filha, fx, rfilha, hf)):
@@ -275,11 +282,12 @@ jobs:
                   img = Image.open(arq).convert("RGB").resize((720, 1280), Image.LANCZOS)
                   d = ImageDraw.Draw(img)
                   d.multiline_text((360, 1020), textwrap.fill(frase.upper(), 22), font=fonte, fill=(255, 225, 90), anchor="mm", align="center", stroke_width=7, stroke_fill=(20, 12, 24))
+                  if total < 36:
+                      d.multiline_text((360, 150), textwrap.fill(dados["titulo"], 18), font=fonte, fill=(120, 200, 255), anchor="mm", align="center", stroke_width=7, stroke_fill=(20, 12, 24))
                   img.save(arq)
                   total += 1
           os.makedirs("site", exist_ok=True)
           subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(dados["fps"]), "-i", "quadros/%05d.png", "-i", "voz.wav", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "24", "-c:a", "aac", "-shortest", "-movflags", "+faststart", "site/video.mp4"], check=True)
-          open("site/index.html", "w").write('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="background:#111;text-align:center"><video src="video.mp4?v=' + os.environ.get("GITHUB_RUN_ID", "1") + '" controls playsinline style="max-width:100%;max-height:90vh"></video>')
           FIM
           python juntar.py
       - name: Musica triste
@@ -313,8 +321,30 @@ jobs:
           subprocess.run(["mv", "final.mp4", "site/video.mp4"], check=True)
           FIM
           python musica.py
-      - uses: actions/upload-pages-artifact@v3
+      - run: mv site/video.mp4 parte-${{ matrix.ep }}.mp4
+      - uses: actions/upload-artifact@v4
         with:
+          name: parte-${{ matrix.ep }}
+          path: parte-${{ matrix.ep }}.mp4
+  publicar:
+    needs: episodio
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: parte-*
+          merge-multiple: true
           path: site
-      - id: publicar
-        uses: actions/deploy-pages@v4
+      - name: Criar pagina
+        run: |
+          cat > indice.py <<'FIM'
+          import os
+          v = os.environ.get("GITHUB_RUN_ID", "1")
+          h = '<meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="background:#111;color:#fff;text-align:center;font-family:sans-serif">'
+          for n in range(1, 11):
+              if os.path.exists(f"site/parte-{n}.mp4"):
+                  h += f'<h2>Parte {n}</h2><video src="parte-{n}.mp4?v={v}" controls preload="metadata" playsinline style="max-width:100%;max-height:80vh"></video><p><a style="color:#8cf" href="parte-{n}.mp4" down
