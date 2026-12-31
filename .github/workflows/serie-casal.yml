@@ -1,0 +1,360 @@
+name: Serie casal
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  episodio:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    env:
+      EP: ${{ matrix.ep }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg fonts-dejavu
+      - run: pip install piper-tts pillow
+      - run: python -m piper.download_voices pt_BR-faber-medium
+      - name: Criar narracao
+        run: |
+          cat > voz.py <<'FIM'
+          import json, os, subprocess, sys
+          EPS = [{"titulo": "O bilhete", "cenas": [["pt", "Eu pegava o mesmo ônibus todo dia."], ["pt", "Nunca falava com ninguém."], ["pf", "Até ela entrar, numa segunda de chuva."], ["ff", "Ela sorria olhando pela janela."], ["pf", "Eu esqueci de descer no meu ponto."], ["pt", "Cheguei atrasado e levei bronca."], ["pf", "No outro dia, peguei o mesmo ônibus."], ["pt", "Passei semanas sem coragem."], ["pt", "Então escrevi um bilhete."], ["co", "Deixei no banco ao lado dela."], ["pa", "Ela abriu devagar."], ["fs", "E olhou direto para mim."]]}, {"titulo": "A resposta", "cenas": [["fs", "Ela guardou o bilhete sem dizer nada."], ["pt", "Pensei que tinha estragado tudo."], ["pt", "No dia seguinte, ela não apareceu."], ["pt", "Nem no outro."], ["pt", "Fiquei uma semana olhando a porta."], ["pf", "Na sexta, ela entrou de novo."], ["co", "Sentou bem do meu lado."], ["pa", "E me entregou um papel."], ["pf", "Estava escrito: demorou, hein?"], ["ff", "Ela começou a rir."], ["pf", "Disse que se chamava Lia."], ["co", "Aquele foi o trajeto mais curto da vida."]]}, {"titulo": "Primeiro encontro", "cenas": [["pf", "Marcamos um lanche no sábado."], ["pt", "Eu só tinha dinheiro para um."], ["pt", "Fiquei com vergonha de contar."], ["co", "Disse que não estava com fome."], ["fs", "Minha barriga roncou bem alto."], ["ff", "Ela riu até chorar."], ["co", "Depois cortou o lanche no meio."], ["ff", "Disse que metade era mais gostoso."], ["pf", "Naquele dia entendi quem ela era."], ["co", "Ficamos até a lanchonete fechar."], ["pt", "Na volta, segurei a mão dela."], ["ab", "E ela não soltou."]]}, {"titulo": "O pai dela", "cenas": [["pt", "O pai dela não gostou de mim."], ["pt", "Perguntou onde eu trabalhava."], ["pt", "Eu fazia bicos e não menti."], ["br", "Ele disse que ela merecia mais."], ["ft", "Lia ficou calada na mesa."], ["pt", "Fui embora antes da sobremesa."], ["co", "Ela correu atrás de mim no portão."], ["ft", "Pediu para eu não desistir."], ["pt", "Respondi que não sabia se conseguia."], ["ff", "Ela disse que já tinha escolhido."], ["pf", "Prometi que ia merecer essa escolha."], ["ab", "E comecei no dia seguinte."]]}, {"titulo": "O emprego", "cenas": [["pt", "Entreguei currículo em trinta lugares."], ["pt", "Quase ninguém respondeu."], ["pt", "Pensei em desistir de tudo."], ["co", "Lia revisava cada folha comigo."], ["pf", "Uma oficina me chamou para um teste."], ["pt", "Eu errei logo no primeiro serviço."], ["pt", "O dono ficou muito bravo."], ["pt", "Pedi uma segunda chance."], ["pf", "Fiquei até tarde aprendendo."], ["pf", "Um mês depois, veio a carteira assinada."], ["fs", "Liguei para ela na mesma hora."], ["ab", "Ela chorou de alegria."]]}, {"titulo": "A distância", "cenas": [["ft", "Lia passou na faculdade em outra cidade."], ["ff", "Era o sonho da vida dela."], ["pt", "Fingi que estava tudo bem."], ["ft", "Ela percebeu na hora."], ["br", "Brigamos pela primeira vez."], ["pt", "Eu disse coisas que não sentia."], ["ft", "Ela viajou sem se despedir."], ["pt", "A casa dela ficou vazia para mim."], ["pt", "Peguei o nosso ônibus sozinho."], ["pt", "Achei o primeiro bilhete na carteira."], ["pf", "E comprei uma passagem."], ["ab", "Bati na porta dela de madrugada."]]}, {"titulo": "O combinado", "cenas": [["co", "Combinamos de nos ver todo mês."], ["pf", "Eu contava os dias no calendário."], ["ff", "Ela mandava foto de tudo."], ["pt", "Às vezes o dinheiro não dava."], ["ft", "Um mês, eu não consegui ir."], ["ft", "Ela achou que eu tinha cansado."], ["pt", "Na verdade, eu vendi o celular."], ["pt", "Precisava pagar o remédio da minha mãe."], ["fs", "Lia descobriu pela minha irmã."], ["co", "Pegou um ônibus e veio."], ["ff", "Disse que distância a gente resolve."], ["ab", "Mentira é que afasta."]]}, {"titulo": "A aliança", "cenas": [["pf", "Guardei moedas num pote por um ano."], ["pt", "Queria comprar uma aliança."], ["fs", "Um dia, ela achou o pote."], ["ff", "Perguntou para que era."], ["co", "Inventei que era para uma geladeira."], ["ff", "Ela colocou o troco dela também."], ["pf", "Sem saber, ajudou no próprio anel."], ["pf", "Quando o pote encheu, fui à loja."], ["pt", "O anel era simples e pequeno."], ["pt", "Tive medo de ela achar pouco."], ["co", "Esperei a chuva de segunda."], ["pf", "E levei o anel no ônibus."]]}, {"titulo": "O pedido", "cenas": [["co", "Sentamos no mesmo banco de sempre."], ["co", "Entreguei um bilhete igual ao primeiro."], ["pa", "Ela reconheceu o papel."], ["fs", "Nele estava escrito: casa comigo?"], ["pt", "O ônibus inteiro ficou em silêncio."], ["ft", "Os olhos dela encheram de água."], ["pt", "Ela demorou e eu quase passei mal."], ["ff", "Até que respondeu: demorou, hein?"], ["pf", "O motorista buzinou."], ["pf", "As pessoas bateram palmas."], ["co", "Coloquei o anel no dedo dela."], ["ab", "Descemos no ponto errado, abraçados."]]}, {"titulo": "O sim do pai", "cenas": [["pt", "Faltava falar com o pai dela."], ["pt", "Eu fui sozinho, num domingo."], ["pt", "Ele abriu a porta sério."], ["co", "Mostrei minha carteira assinada."], ["co", "Ele nem olhou."], ["co", "Perguntou se eu fazia a filha dele rir."], ["pf", "Respondi que tentava todo dia."], ["pt", "Ele ficou um tempo calado."], ["pf", "Depois puxou uma cadeira."], ["pf", "E mandou servirem a sobremesa."], ["fs", "Lia chegou e não acreditou."], ["ab", "Daquela vez, eu fiquei até o fim."]]}, {"titulo": "O casamento", "cenas": [["pt", "O salão que pagamos fechou."], ["ft", "Faltava uma semana."], ["ft", "Lia chorou a noite inteira."], ["co", "Eu disse que casava até no ponto."], ["pf", "Os vizinhos ouviram a história."], ["pf", "Um emprestou cadeiras."], ["ff", "Outra fez o bolo."], ["pf", "O motorista do ônibus levou os convidados."], ["pt", "Choveu bem na hora."], ["ff", "Ela sorriu olhando a chuva."], ["pf", "Foi assim que a conheci."], ["ab", "E foi assim que casamos."]]}, {"titulo": "Tempos difíceis", "cenas": [["pt", "A oficina fechou no primeiro ano."], ["pt", "Eu escondi por três dias."], ["pt", "Saía de casa fingindo trabalhar."], ["fs", "Lia encontrou o aviso no meu bolso."], ["br", "Ela ficou brava com o segredo."], ["pt", "Pensei que ia me deixar."], ["co", "Mas ela puxou uma cadeira."], ["co", "Disse: agora somos nós dois."], ["ff", "Começou a vender bolos."], ["pf", "Eu consertava coisas dos vizinhos."], ["pf", "Aos poucos, as contas fecharam."], ["ab", "E a gente ficou mais forte."]]}, {"titulo": "A notícia", "cenas": [["pt", "Lia andava enjoada e cansada."], ["pt", "Eu achei que era doença."], ["pt", "Passei a noite sem dormir."], ["co", "De manhã, ela me entregou um papel."], ["pt", "Minhas mãos tremiam."], ["fs", "Pensei no pior."], ["ff", "Ela mandou eu ler até o fim."], ["pf", "Estava escrito: oi, papai."], ["pf", "Li três vezes."], ["pt", "Sentei no chão e chorei."], ["ff", "Ela sentou do meu lado."], ["ab", "Éramos três."]]}, {"titulo": "A primeira noite", "cenas": [["pf", "Nossa menina nasceu de madrugada."], ["pt", "Eu tive medo de segurar."], ["co", "Lia me ensinou como fazer."], ["pf", "Ela apertou o meu dedo."], ["pt", "Na primeira noite, ninguém dormiu."], ["ft", "Lia chorou de cansaço."], ["pt", "Eu não sabia o que dizer."], ["co", "Peguei a bebê e andei pela casa."], ["pf", "Contei a história do ônibus."], ["ff", "Lia ouviu da cama, sorrindo."], ["pf", "As duas dormiram."], ["pt", "E eu agradeci em silêncio."]]}, {"titulo": "Dez anos depois", "cenas": [["pf", "Nossa filha achou uma caixa."], ["fs", "Dentro tinha um bilhete velho."], ["co", "Ela perguntou o que era."], ["ff", "Lia olhou para mim."], ["pf", "Contei que era o começo dela."], ["co", "A menina achou o papel muito simples."], ["ff", "Lia disse que valia mais que ouro."], ["co", "À noite, pegamos o mesmo ônibus."], ["pf", "Sentamos no mesmo banco."], ["co", "Eu entreguei um bilhete novo."], ["pa", "Estava escrito: fica mais dez anos?"], ["ab", "Ela respondeu: demorou, hein?"]]}]
+          N = int(os.environ['EP'])
+          FRASES = [f for _, f in EPS[N - 1]['cenas']]
+          FPS = 12
+          quadros = []
+          for n, frase in enumerate(FRASES):
+              subprocess.run([sys.executable, "-m", "piper", "-m", "pt_BR-faber-medium", "-f", f"f{n}.raw.wav", "--", frase], check=True)
+              subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"f{n}.raw.wav", "-af", "apad=pad_dur=0.35", "-ar", "44100", "-ac", "1", f"f{n}.wav"], check=True)
+              d = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f"f{n}.wav"]))
+              quadros.append(round(d * FPS))
+          json.dump({"frases": FRASES, "quadros": quadros, "fps": FPS, "planos": [p for p, _ in EPS[N - 1]["cenas"]], "titulo": f"PARTE {N}: " + EPS[N - 1]["titulo"].upper()}, open("dados.json", "w"))
+          open("lista.txt", "w").writelines(f"file 'f{n}.wav'\n" for n in range(len(FRASES)))
+          subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-i", "lista.txt", "voz.wav"], check=True)
+          FIM
+          python voz.py
+      - name: Animar em 3D
+        run: |
+          cat > cena.py <<'FIM'
+          import bpy, json, math, os
+          from mathutils import Vector
+
+          dados = json.load(open("dados.json"))
+          bpy.ops.wm.read_factory_settings(use_empty=True)
+          cena = bpy.context.scene
+          materiais = {}
+
+
+          def mat(r, g, b):
+              chave = (r, g, b)
+              if chave not in materiais:
+                  m = bpy.data.materials.new(str(chave))
+                  m.use_nodes = True
+                  p = m.node_tree.nodes["Principled BSDF"]
+                  p.inputs["Base Color"].default_value = (r, g, b, 1)
+                  p.inputs["Roughness"].default_value = 0.55
+                  materiais[chave] = m
+              return materiais[chave]
+
+
+          def pronto(o, cor, pai, liso=True):
+              o.data.materials.append(mat(*cor))
+              if liso:
+                  for f in o.data.polygons:
+                      f.use_smooth = True
+              if pai:
+                  o.parent = pai
+              return o
+
+
+          def esfera(pos, tam, cor, pai=None):
+              bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, location=pos)
+              o = bpy.context.object
+              o.scale = tam
+              return pronto(o, cor, pai)
+
+
+          def bloco(pos, tam, cor, pai=None):
+              bpy.ops.mesh.primitive_cube_add(size=1, location=pos)
+              o = bpy.context.object
+              o.scale = tam
+              b = o.modifiers.new("b", "BEVEL")
+              b.width = 0.08
+              b.segments = 3
+              return pronto(o, cor, pai, False)
+
+
+          def tubo(a, b, raio, cor, pai=None):
+              a, b = Vector(a), Vector(b)
+              bpy.ops.mesh.primitive_cylinder_add(radius=raio, depth=(b - a).length, location=(a + b) / 2)
+              o = bpy.context.object
+              o.rotation_mode = "QUATERNION"
+              o.rotation_quaternion = (b - a).to_track_quat("Z", "Y")
+              return pronto(o, cor, pai)
+
+
+          def grupo():
+              e = bpy.data.objects.new("g", None)
+              cena.collection.objects.link(e)
+              return e
+
+
+          PELE, BRANCO, PRETO = (0.62, 0.33, 0.2), (0.9, 0.9, 0.88), (0.01, 0.008, 0.012)
+
+
+          def pessoa(camisa, cabelo, barba):
+              g = grupo()
+              rosto = {}
+              esfera((0, 0, 1.15), (0.55, 0.42, 0.75), camisa, g)
+              for x in (-0.25, 0.25):
+                  tubo((x, 0, 0), (x, 0, 0.7), 0.18, (0.03, 0.05, 0.12), g)
+                  esfera((x, -0.12, 0.05), (0.2, 0.3, 0.12), PRETO, g)
+              for s in (-1, 1):
+                  tubo((s * 0.45, 0, 1.55), (s * 0.75, -0.1, 0.85), 0.13, camisa, g)
+                  esfera((s * 0.78, -0.12, 0.76), (0.15, 0.15, 0.15), PELE, g)
+              esfera((0, 0, 2.35), (0.62, 0.58, 0.62), PELE, g)
+              esfera((0, 0.08, 2.78), (0.6, 0.55, 0.3), cabelo, g)
+              if barba:
+                  esfera((0, -0.27, 1.83), (0.52, 0.4, 0.27), cabelo, g)
+                  for s in (-1, 1):
+                      esfera((s * 0.5, -0.22, 2.08), (0.15, 0.25, 0.36), cabelo, g)
+                      tubo((0, -0.7, 2.14), (s * 0.3, -0.62, 2.05), 0.07, cabelo, g)
+                  esfera((0, 0, 1.45), (0.7, 0.45, 0.35), camisa, g)
+              for s in (-1, 1):
+                  x = s * 0.23
+                  esfera((x, -0.52, 2.38), (0.13, 0.09, 0.15), BRANCO, g)
+                  esfera((x, -0.61, 2.37), (0.065, 0.04, 0.08), PRETO, g)
+                  rosto[f"s{s}"] = bloco((x, -0.6, 2.6), (0.24, 0.05, 0.05), PRETO, g)
+                  rosto[f"l{s}"] = esfera((x, -0.64, 2.15), (0.04, 0.03, 0.09), (0.1, 0.45, 0.9), g)
+              esfera((0, -0.6, 2.22), (0.08, 0.08, 0.08), PELE, g)
+              rosto["boca"] = esfera((0, -0.56, 2.02), (0.15, 0.06, 0.04), (0.18, 0.01, 0.02), g)
+              if barba:
+                  rosto["boca"].location.y = -0.71
+              return g, rosto
+
+
+          def humor(rosto, tipo, k, fala):
+              ang = {"neutro": 0, "triste": -0.35, "raiva": 0.4, "surpresa": 0, "feliz": -0.08}[tipo]
+              for s in (-1, 1):
+                  sob = rosto[f"s{s}"]
+                  sob.rotation_euler.y = -s * ang
+                  sob.location.z = 2.68 if tipo == "surpresa" else 2.58
+                  lagrima = rosto[f"l{s}"]
+                  lagrima.hide_render = tipo != "triste"
+                  lagrima.location.z = 2.22 - ((k * 0.03) % 0.25)
+              abre = 0.03 + (abs(math.sin(k * 1.9)) * 0.08 if fala else 0)
+              largura = 0.2 if tipo == "feliz" else 0.14
+              if tipo == "surpresa":
+                  largura, abre = 0.1, 0.13
+              rosto["boca"].scale = (largura, 0.06, abre)
+
+
+          bloco((0, 0, -0.1), (20, 20, 0.2), (0.28, 0.13, 0.06))
+          bloco((0, 3, 4), (20, 0.2, 9), (0.75, 0.55, 0.38))
+          bloco((2.2, 2.85, 3.6), (1.8, 0.1, 1.8), (0.08, 0.2, 0.55))
+          bloco((2.2, 2.77, 3.6), (0.08, 0.05, 1.8), BRANCO)
+          bloco((2.2, 2.77, 3.6), (1.8, 0.05, 0.08), BRANCO)
+          bloco((-2.4, 2.8, 3.6), (1.1, 0.1, 0.8), (0.9, 0.6, 0.1))
+
+          pai, rpai = pessoa((0.04, 0.12, 0.4), (0.018, 0.01, 0.006), True)
+          # ele
+          filha, rfilha = pessoa((0.55, 0.03, 0.12), (0.012, 0.008, 0.015), False)
+          esfera((0, 0.3, 2.05), (0.72, 0.35, 0.85), (0.012, 0.008, 0.015), filha)
+          filha.scale = (0.94, 0.94, 0.94)
+
+          moto = grupo()
+          for x in (-0.85, 0.85):
+              bpy.ops.mesh.primitive_torus_add(major_radius=0.45, minor_radius=0.13, location=(x, 0, 0.55), rotation=(math.pi / 2, 0, 0))
+              pronto(bpy.context.object, PRETO, moto)
+          bloco((0, 0, 0.85), (1.3, 0.4, 0.45), (0.65, 0.02, 0.02), moto)
+          bloco((-0.3, 0, 1.18), (0.8, 0.35, 0.16), PRETO, moto)
+          tubo((0.85, 0, 0.55), (0.55, 0, 1.55), 0.08, (0.5, 0.5, 0.55), moto)
+          tubo((0.55, -0.45, 1.55), (0.55, 0.45, 1.55), 0.06, PRETO, moto)
+
+          papel = grupo()
+          bloco((0, 0, 0), (0.75, 0.04, 0.95), BRANCO, papel)
+          for i in range(5):
+              bloco((0, -0.03, 0.3 - i * 0.14), (0.55, 0.01, 0.035), (0.08, 0.08, 0.1), papel)
+
+          coracoes = []
+          for i in range(6):
+              c = grupo()
+              for s in (-1, 1):
+                  esfera((s * 0.09, 0, 0.07), (0.12, 0.08, 0.12), (0.8, 0.02, 0.08), c)
+              esfera((0, 0, -0.04), (0.13, 0.08, 0.13), (0.8, 0.02, 0.08), c)
+              coracoes.append(c)
+
+
+          def mostrar(g, sim):
+              for o in g.children:
+                  o.hide_render = not sim
+
+
+          camera = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+          cena.collection.objects.link(camera)
+          cena.camera = camera
+          camera.data.lens = 55
+          sol = bpy.data.objects.new("sol", bpy.data.lights.new("sol", "SUN"))
+          sol.data.energy = 2.5
+          sol.data.angle = 0.2
+          sol.rotation_euler = (math.radians(50), math.radians(-30), 0)
+          cena.collection.objects.link(sol)
+          luz = bpy.data.objects.new("area", bpy.data.lights.new("area", "AREA"))
+          luz.data.energy = 120
+          luz.data.size = 4
+          luz.data.color = (1, 0.75, 0.55)
+          luz.location = (-3, -3, 4)
+          luz.rotation_euler = (math.radians(60), 0, math.radians(-45))
+          cena.collection.objects.link(luz)
+          mundo = bpy.data.worlds.new("m")
+          mundo.use_nodes = True
+          mundo.node_tree.nodes["Background"].inputs["Color"].default_value = (0.25, 0.28, 0.4, 1)
+          cena.world = mundo
+
+          cena.render.engine = "CYCLES"
+          cena.cycles.samples = 10
+          cena.cycles.use_denoising = False
+          cena.cycles.max_bounces = 3
+          cena.render.resolution_x = 486
+          cena.render.resolution_y = 864
+          cena.render.use_persistent_data = True
+          cena.view_settings.view_transform = "Standard"
+
+          # pai_x, filha_x, humor do pai, humor da filha, quem aparece, extra, alvo, distancia
+          TOMADAS = {
+              "moto": (-1.3, None, "feliz", "neutro", "moto", (0.1, 0, 1.6), 9.5),
+              "pt": (0, None, "triste", "neutro", "", (0, 0, 2.2), 5.5),
+              "pf": (0, None, "feliz", "neutro", "", (0, 0, 2.2), 5.5),
+              "br": (1.1, -0.9, "triste", "raiva", "", (0, 0, 1.9), 8.5),
+              "pa": (None, 0, "neutro", "neutro", "papel", (0, 0, 1.9), 6.5),
+              "fs": (None, 0, "neutro", "surpresa", "", (0, 0, 2.2), 5.0),
+              "ft": (None, 0, "neutro", "triste", "", (0, 0, 2.2), 5.5),
+              "ff": (None, 0, "neutro", "feliz", "", (0, 0, 2.2), 5.5),
+              "co": (-0.85, 0.85, "neutro", "neutro", "", (0, 0, 2.0), 8.0),
+              "ab": (-0.48, 0.48, "feliz", "feliz", "coracoes", (0, 0, 2.2), 7.0),
+          }
+
+          os.makedirs("quadros", exist_ok=True)
+          total = 0
+          for n, qtd in enumerate(dados["quadros"]):
+              px, fx, hp, hf, extra, alvo, dist = TOMADAS[dados["planos"][n]]
+              for k in range(qtd):
+                  a = k / max(qtd - 1, 1)
+                  for g, x, r, h in ((pai, px, rpai, hp), (filha, fx, rfilha, hf)):
+                      mostrar(g, x is not None)
+                      if x is not None:
+                          g.location = (x, 0, math.sin(total * 0.35 + x) * 0.02)
+                          g.rotation_euler.y = (0.08 if x < 0 else -0.08) if extra == "coracoes" else 0
+                          humor(r, h, total, False)
+                  mostrar(moto, extra == "moto")
+                  moto.location = (0.9, -0.2, 0)
+                  mostrar(papel, extra == "papel")
+                  papel.location = (0.55, -1.0, 1.0 + min(a * 2, 1) * 0.45)
+                  papel.rotation_euler.y = -0.15
+                  for i, c in enumerate(coracoes):
+                      mostrar(c, extra == "coracoes")
+                      c.location = (-1.3 + i * 0.52, -0.5, 2.7 + ((a * 1.2 + i * 0.27) % 1.0) * 1.3)
+                  alvo_v = Vector(alvo)
+                  camera.location = alvo_v + Vector((math.sin(a * 0.5 - 0.25) * 0.8, -dist * (1 - 0.08 * a), 0.5))
+                  camera.rotation_euler = (alvo_v - camera.location).to_track_quat("-Z", "Y").to_euler()
+                  cena.render.filepath = os.path.abspath(f"quadros/{total:05d}.png")
+                  bpy.ops.render.render(write_still=True)
+                  total += 1
+          FIM
+          env -u LD_LIBRARY_PATH /usr/bin/blender -b --python-exit-code 1 -P cena.py > blender.log || (tail -40 blender.log; exit 1)
+      - name: Montar video
+        run: |
+          cat > juntar.py <<'FIM'
+          import json, os, subprocess, textwrap
+          from PIL import Image, ImageDraw, ImageFont
+
+          dados = json.load(open("dados.json"))
+          fonte = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 44)
+          total = 0
+          for frase, qtd in zip(dados["frases"], dados["quadros"]):
+              for k in range(qtd):
+                  arq = f"quadros/{total:05d}.png"
+                  img = Image.open(arq).convert("RGB").resize((720, 1280), Image.LANCZOS)
+                  d = ImageDraw.Draw(img)
+                  d.multiline_text((360, 1020), textwrap.fill(frase.upper(), 22), font=fonte, fill=(255, 225, 90), anchor="mm", align="center", stroke_width=7, stroke_fill=(20, 12, 24))
+                  if total < 36:
+                      d.multiline_text((360, 150), textwrap.fill(dados["titulo"], 18), font=fonte, fill=(120, 200, 255), anchor="mm", align="center", stroke_width=7, stroke_fill=(20, 12, 24))
+                  img.save(arq)
+                  total += 1
+          os.makedirs("site", exist_ok=True)
+          subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(dados["fps"]), "-i", "quadros/%05d.png", "-i", "voz.wav", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "24", "-c:a", "aac", "-shortest", "-movflags", "+faststart", "site/video.mp4"], check=True)
+          FIM
+          python juntar.py
+      - name: Musica triste
+        run: |
+          cat > musica.py <<'FIM'
+          import math, struct, subprocess, wave
+          R = 22050
+          dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "site/video.mp4"]))
+          som = [0.0] * int(dur * R)
+          acordes = [(220, 261.63, 329.63), (174.61, 220, 261.63), (130.81, 196, 329.63), (196, 246.94, 293.66)]
+          t, i = 0.0, 0
+          while t < dur:
+              acorde = acordes[(i // 6) % 4]
+              nota = acorde[(0, 1, 2, 1, 2, 1)[i % 6]] * 2
+              notas = [(nota, 0.5)] + ([(acorde[0] / 2, 0.45)] if i % 6 == 0 else [])
+              for f, forca in notas:
+                  ini = int(t * R)
+                  for k in range(min(int(2.2 * R), len(som) - ini)):
+                      s = k / R
+                      env = min(s * 80, 1) * math.exp(-s * 2.2)
+                      som[ini + k] += forca * env * (math.sin(2 * math.pi * f * s) + 0.3 * math.sin(4 * math.pi * f * s))
+              t += 0.55
+              i += 1
+          pico = max(map(abs, som))
+          w = wave.open("musica.wav", "wb")
+          w.setparams((1, 2, R, 0, "NONE", ""))
+          w.writeframes(b"".join(struct.pack("<h", int(v / pico * 26000)) for v in som))
+          w.close()
+          filtro = f"[0:a]loudnorm=I=-15:TP=-1.5,aresample=44100[v];[1:a]aresample=44100,volume=0.22,afade=t=out:st={max(dur - 2, 0)}:d=2[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
+          subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "site/video.mp4", "-i", "musica.wav", "-filter_complex", filtro, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-movflags", "+faststart", "final.mp4"], check=True)
+          subprocess.run(["mv", "final.mp4", "site/video.mp4"], check=True)
+          FIM
+          python musica.py
+      - run: mv site/video.mp4 parte-${{ matrix.ep }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parte-${{ matrix.ep }}
+          path: parte-${{ matrix.ep }}.mp4
+  publicar:
+    needs: episodio
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: parte-*
+          merge-multiple: true
+          path: site
+      - name: Criar pagina
+        run: |
+          cat > indice.py <<'FIM'
+          import os
+          v = os.environ.get("GITHUB_RUN_ID", "1")
+          h = '<meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="background:#111;color:#fff;text-align:center;font-family:sans-serif">'
+          for n in range(1, 16):
+              if os.path.exists(f"site/parte-{n}.mp4"):
+                  h += f'<h2>Parte {n}</h2><video src="parte-{n}.mp4?v={v}" controls preload="metadata" playsinline style="max-width:100%;max-height:80vh"></video><p><a style="color:#8cf" href="parte-{n}.mp4" download>Baixar parte {n}</a></p>'
+          open("site/index.html", "w", encoding="utf-8").write(h)
+          FIM
+          python indice.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: pagina
+        uses: actions/deploy-pages@v4
