@@ -3,25 +3,55 @@ on: workflow_dispatch
 jobs:
   video:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg python3-venv
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - run: |
-          python3 -m venv piper
-          piper/bin/pip install piper-tts
-          piper/bin/python -m piper.download_voices pt_BR-faber-medium
-          mkdir -p deps
-          cat > deps/edge_tts.py <<'EOF'
-          import subprocess
-          class Communicate:
-              def __init__(self, texto, *a, **k):
-                  self.texto = texto
-              async def save(self, saida):
-                  subprocess.run(["piper/bin/piper", "-m", "pt_BR-faber-medium.onnx", "-f", saida],
-                                 input=self.texto, text=True, check=True)
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "diffusers<1" "transformers<5" accelerate safetensors piper-tts
+          python -m piper.download_voices pt_BR-faber-medium
+      - run: |
+          cat > video.py <<'EOF'
+          import subprocess, wave, torch
+          from diffusers import AutoPipelineForText2Image
+          run = lambda c, **k: subprocess.run(c, check=True, **k)
+          H = "teenage boy, short black hair, blue medieval tunic"
+          A = "teenage boy, curly red hair, brown leather vest"
+          S = "huge glowing crystal stone"
+          CENAS = [
+           ("No meu mundo, todo mundo tem um rank de poder.", "NO MEU MUNDO...", f"medieval village square at sunrise, crowd around a {S}"),
+           ("Aos quinze anos, cada pessoa toca numa pedra, e ela diz o poder e o nível.", "A PEDRA DO PODER", f"close-up of a hand touching a {S}, blue light"),
+           ("Meu melhor amigo tocou. Fogo, rank A!", "FOGO - RANK A", f"{A}, touching a crystal stone, orange fire burst"),
+           ("Quando eu toquei, a pedra apagou. Riram de mim.", "SEM PODER?", f"{H}, sad face, dark dead crystal stone, cloudy sky"),
+           ("Até que ela rachou, e mostrou uma letra que ninguém nunca tinha visto.", "RANK ???", f"{H}, cracked crystal stone exploding with purple light"),
+           ("Qual poder você queria que fosse o meu?", "COMENTA!", f"{H}, glowing purple eyes, epic portrait"),
+          ]
+          pipe = AutoPipelineForText2Image.from_pretrained("Lykon/dreamshaper-8-lcm", safety_checker=None)
+          partes = ""
+          for i, (fala, titulo, cena) in enumerate(CENAS):
+              g = torch.Generator().manual_seed(42)
+              img = pipe(f"cinematic photo, photorealistic, {cena}, sharp focus, dramatic light",
+                         negative_prompt="cartoon, 3d render, deformed, bad hands, text, watermark",
+                         width=512, height=912, num_inference_steps=8, guidance_scale=2.0, generator=g).images[0]
+              img.save(f"cena{i}.png")
+              run(["piper", "-m", "pt_BR-faber-medium.onnx", "-f", f"fala{i}.wav"], input=fala, text=True)
+              with wave.open(f"fala{i}.wav") as w:
+                  quadros = int((w.getnframes() / w.getframerate() + 0.4) * 30)
+              open(f"t{i}.txt", "w").write(titulo)
+              vf = (f"scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
+                    f"zoompan=z='1+0.15*on/{quadros}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={quadros}:s=1080x1920:fps=30,"
+                    f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:textfile=t{i}.txt:"
+                    "fontsize=72:fontcolor=white:borderw=6:bordercolor=black:x=(w-tw)/2:y=h*0.72")
+              run(["ffmpeg", "-y", "-i", f"cena{i}.png", "-i", f"fala{i}.wav", "-vf", vf, "-af", "apad",
+                   "-t", str(quadros / 30), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "44100", f"p{i}.mp4"])
+              partes += f"file 'p{i}.mp4'\n"
+          open("lista.txt", "w").write(partes)
+          run(["ffmpeg", "-y", "-f", "concat", "-i", "lista.txt", "-c", "copy", "episodio01.mp4"])
           EOF
-      - run: PYTHONPATH=$PWD/deps blender -b --python-use-system-env --python-exit-code 1 -P mundo_rank.py
+          python video.py
       - uses: actions/upload-artifact@v4
         with:
           name: episodio01
