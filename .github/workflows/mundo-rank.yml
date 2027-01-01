@@ -6,8 +6,21 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg python3-pip
-      - run: pip install --break-system-packages --target=deps edge-tts
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg python3-venv
+      - run: |
+          python3 -m venv piper
+          piper/bin/pip install piper-tts
+          piper/bin/python -m piper.download_voices pt_BR-faber-medium
+          mkdir -p deps
+          cat > deps/edge_tts.py <<'EOF'
+          import subprocess
+          class Communicate:
+              def __init__(self, texto, *a, **k):
+                  self.texto = texto
+              async def save(self, saida):
+                  subprocess.run(["piper/bin/piper", "-m", "pt_BR-faber-medium.onnx", "-f", saida],
+                                 input=self.texto, text=True, check=True)
+          EOF
       - run: PYTHONPATH=$PWD/deps blender -b --python-use-system-env --python-exit-code 1 -P mundo_rank.py
       - uses: actions/upload-artifact@v4
         with:
