@@ -106,18 +106,3 @@ open("lista.txt","w").write("".join(f"file 'a{i}.wav'\n" for i in range(len(CENA
 subprocess.run(["ffmpeg","-y","-f","concat","-i","lista.txt","voz.wav"], check=True)
 subprocess.run(["ffmpeg","-y","-framerate",str(FPS),"-i","frames/%05d.png","-i","voz.wav",
     "-c:v","libx264","-pix_fmt","yuv420p","-vf","scale=1080:1920,fps=30","-c:a","aac","-shortest","episodio01.mp4"], check=True)
-name: Mundo Rank
-on: workflow_dispatch
-jobs:
-  video:
-    runs-on: ubuntu-latest
-    timeout-minutes: 300
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg python3-pip
-      - run: pip install --break-system-packages --target=deps edge-tts
-      - run: PYTHONPATH=$PWD/deps blender -b --python-use-system-env --python-exit-code 1 -P mundo_rank.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: episodio01
-          path: episodio01.mp4
