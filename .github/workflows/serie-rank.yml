@@ -1,0 +1,404 @@
+name: Serie rank
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  episodio:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    env:
+      EP: ${{ matrix.ep }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg fonts-dejavu
+      - run: pip install piper-tts pillow
+      - run: python -m piper.download_voices pt_BR-faber-medium
+      - name: Criar narracao
+        run: |
+          cat > voz.py <<'FIM'
+          import json, os, subprocess, sys
+          EPS = [[["mundo", "No meu mundo, todos têm um nível de poder.", ""], ["pedra", "Aos quinze anos, cada um vai até a pedra.", ""], ["pedra", "Ela diz seu poder e seu nível.", ""], ["heroi", "Hoje finalmente é a minha vez.", ""], ["amiga", "Minha amiga Lia já era nível B.", ""], ["rival", "O Dario riu de mim na fila.", ""], ["toca", "Coloquei a mão na pedra.", ""], ["susto", "E ela se apagou completamente.", ""]], [["susto", "O salão inteiro ficou em silêncio.", ""], ["mestre", "O mestre disse que aquilo era impossível.", ""], ["toca", "Toquei na pedra mais uma vez.", ""], ["pedra", "Apareceu: poder nenhum, nível F.", "NÍVEL F"], ["rival", "Dario riu tão alto que todos ouviram.", ""], ["triste", "Eu quis sumir dali.", ""], ["amigatriste", "Lia tentou me consolar.", ""], ["sombra", "Mas a pedra começou a rachar.", ""]], [["mestre", "O mestre mandou todos saírem.", ""], ["pedra", "A rachadura brilhava sem parar.", ""], ["sombra", "Uma voz veio de dentro da pedra.", ""], ["sombra", "Ela disse: você demorou, herdeiro.", ""], ["susto", "Herdeiro de quê, eu perguntei.", ""], ["roxo", "Uma luz roxa entrou no meu braço.", "NÍVEL ???"], ["mestre", "O mestre ficou pálido.", ""], ["mestre", "E pediu que eu não contasse a ninguém.", ""]], [["triste", "Voltei para casa como nível F.", ""], ["heroi", "Na minha mão, surgiu uma marca.", ""], ["susto", "Ela brilhava no escuro.", ""], ["poder", "De repente, meus móveis flutuaram.", ""], ["susto", "Eu não sabia como parar.", ""], ["amiga", "Lia bateu na janela.", ""], ["amiga", "Ela viu tudo.", ""], ["dupla", "E prometeu guardar meu segredo.", ""]], [["rival", "Na escola, os fortes mandam.", ""], ["rival", "Dario é nível A, poder do fogo.", "NÍVEL A  FOGO"], ["rivalraiva", "Ele mandou eu carregar a mochila dele.", ""], ["triste", "Engoli a raiva e carreguei.", ""], ["amigatriste", "Lia não aguentou e reclamou.", ""], ["golpe", "Dario lançou fogo perto dela.", ""], ["raiva", "Minha marca começou a queimar.", ""], ["poder", "E o chão tremeu sozinho.", ""]], [["susto", "Segurei o braço para esconder a luz.", ""], ["rivalraiva", "Dario percebeu alguma coisa.", ""], ["rivalraiva", "Me desafiou para um duelo.", ""], ["triste", "Nível F não pode recusar.", ""], ["amigatriste", "Lia pediu para eu fugir.", ""], ["mestre", "O mestre me chamou escondido.", ""], ["mestre", "Disse: se usar tudo, vão te caçar.", ""], ["treino", "Então vamos treinar essa noite.", ""]], [["treino", "Treinei até minhas pernas falharem.", ""], ["mestre", "Ele dizia que força sem calma destrói.", ""], ["raiva", "Eu só pensava no Dario.", ""], ["poder", "O poder explodiu e quebrou uma coluna.", ""], ["susto", "Quase acertei o mestre.", ""], ["mestre", "Ele falou do último portador.", ""], ["sombra", "Um homem que sumiu há quinze anos.", ""], ["triste", "No mesmo ano em que meu pai sumiu.", ""]], [["duelo", "O dia do duelo chegou.", ""], ["rival", "A arena estava lotada.", ""], ["golpe", "Dario atacou antes do sinal.", ""], ["triste", "Caí logo no primeiro golpe.", ""], ["rival", "Todos gritavam: nível F, desiste.", ""], ["amiga", "Só a Lia gritava meu nome.", ""], ["heroi", "Levantei devagar.", ""], ["raiva", "Dessa vez, eu não ia cair.", ""]], [["golpe", "Dario juntou todo o fogo nas mãos.", ""], ["susto", "Era um golpe para machucar de verdade.", ""], ["amigatriste", "Lia correu para dentro da arena.", ""], ["raiva", "Não pensei duas vezes.", ""], ["ataque", "Estendi a mão e o fogo apagou.", ""], ["rivalraiva", "Dario não entendeu nada.", ""], ["ataque", "Eu tinha engolido o poder dele.", ""], ["susto", "E agora o fogo era meu.", "PODER: VAZIO"]], [["mestre", "O mestre parou o duelo.", ""], ["heroi", "Já era tarde.", ""], ["rival", "A arena inteira tinha visto.", ""], ["pedra", "Levaram a pedra até o centro.", ""], ["toca", "Mandaram eu tocar outra vez.", ""], ["roxo", "A pedra gritou: poder vazio.", ""], ["pedra", "Nível S.", "NÍVEL S"], ["sombra", "E alguém sorriu na sombra.", ""]], [["heroi", "De nível F a nível S em uma semana.", ""], ["rival", "Dario não falava comigo.", ""], ["amiga", "Lia disse que eu estava diferente.", ""], ["feliz", "Todo mundo queria ser meu amigo.", ""], ["feliz", "Eu gostei mais do que devia.", ""], ["amigatriste", "Esqueci o aniversário dela.", ""], ["amigatriste", "Ela foi embora sem dizer nada.", ""], ["sombra", "Naquela noite, vieram me buscar.", ""]], [["sombra", "Eram três caçadores de capa vermelha.", ""], ["susto", "Eles queriam a minha marca.", ""], ["poder", "Tentei usar o vazio.", ""], ["golpe", "Mas eles eram muito rápidos.", ""], ["triste", "Perdi o controle e caí.", ""], ["sombra", "Um deles levantou a lâmina.", ""], ["cura", "Uma luz verde me cercou.", "NÍVEL B  CURA"], ["amiga", "Era a Lia. Ela voltou.", ""]], [["cura", "Lia curou meus ferimentos.", ""], ["cura", "Mesmo magoada, ficou do meu lado.", ""], ["triste", "Pedi desculpa por ter mudado.", ""], ["amiga", "Ela disse: poder não é tudo.", ""], ["dupla", "Juntos, expulsamos os caçadores.", ""], ["sombra", "Um deles deixou cair a máscara.", ""], ["susto", "Eu conhecia aquele rosto das fotos.", ""], ["triste", "Era o meu pai.", ""]], [["mestre", "O mestre finalmente contou a verdade.", ""], ["mestre", "Meu pai era o antigo portador.", ""], ["mestre", "O vazio dominou a mente dele.", ""], ["sombra", "Hoje ele lidera os caçadores.", ""], ["raiva", "Por que esconderam isso de mim?", ""], ["mestre", "Para você não ter o mesmo destino.", ""], ["triste", "Olhei para a marca no meu braço.", ""], ["sombra", "Ela estava ficando vermelha.", ""]], [["sombra", "Uma voz falava dentro de mim.", ""], ["sombra", "Dizia para tomar o poder de todos.", ""], ["raiva", "Comecei a ouvir demais.", ""], ["golpe", "Dario apareceu para treinar.", ""], ["poder", "Quase roubei o fogo dele para sempre.", ""], ["amigatriste", "Lia segurou a minha mão.", ""], ["cura", "A luz dela calou a voz.", ""], ["heroi", "Descobri o que meu pai não teve.", ""]], [["rival", "Dario quis ajudar.", ""], ["rivalraiva", "Disse que só eu podia vencer ele.", ""], ["rival", "Depois ele.", ""], ["feliz", "Pela primeira vez, rimos juntos.", ""], ["mestre", "O mestre entregou um mapa.", ""], ["pedra", "A primeira pedra fica na montanha.", ""], ["pedra", "Quem a quebrar, apaga os níveis.", ""], ["dupla", "Partimos antes do sol nascer.", ""]], [["mundo", "A montanha era fria e silenciosa.", ""], ["golpe", "Caçadores atacaram no caminho.", ""], ["rivalraiva", "Dario ficou para segurar todos.", "NÍVEL A  FOGO"], ["rival", "Ele gritou para eu continuar.", ""], ["cura", "Lia já não tinha forças.", ""], ["heroi", "Carreguei ela nas costas.", ""], ["pedra", "No topo, estava a primeira pedra.", ""], ["sombra", "E meu pai esperando.", ""]], [["sombra", "Ele disse meu nome.", ""], ["triste", "Fazia quinze anos que eu queria ouvir.", ""], ["sombra", "Pediu para eu me juntar a ele.", ""], ["sombra", "Juntos seríamos donos de todo poder.", ""], ["raiva", "Eu disse não.", ""], ["golpe", "Ele atacou sem hesitar.", ""], ["ataque", "Nossos vazios se chocaram.", ""], ["susto", "E a montanha começou a cair.", ""]], [["ataque", "Meu pai era muito mais forte.", ""], ["triste", "Fiquei de joelhos.", ""], ["amigatriste", "Lia usou o último poder em mim.", ""], ["rival", "Dario chegou ferido e lançou fogo.", ""], ["poder", "Eu juntei o fogo, a cura e o vazio.", ""], ["ataque", "Mas não ataquei meu pai.", ""], ["pedra", "Ataquei a pedra.", ""], ["sombra", "Ela se partiu em mil pedaços.", ""]], [["mundo", "Os níveis desapareceram do mundo.", ""], ["heroi", "Ninguém mais era F nem S.", ""], ["triste", "Meu pai acordou sem lembrar de nada.", ""], ["triste", "Perguntou quem eu era.", ""], ["feliz", "Respondi: sou seu filho.", ""], ["amiga", "Lia sorriu do meu lado.", ""], ["rival", "Dario carregou as mochilas.", ""], ["pedra", "Mas um pedaço da pedra ainda brilha.", ""]]]
+          N = int(os.environ['EP'])
+          FRASES = [c[1] for c in EPS[N - 1]]
+          FPS = 12
+          ALVO = 27.0
+          def dur(a):
+              return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", a]))
+          def ff(*a):
+              subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *a], check=True)
+          for n, frase in enumerate(FRASES):
+              subprocess.run([sys.executable, "-m", "piper", "-m", "pt_BR-faber-medium", "-f", f"f{n}.raw.wav", "--", frase], check=True)
+          ritmo = min(max((sum(dur(f"f{n}.raw.wav") for n in range(len(FRASES))) + 0.2 * len(FRASES)) / ALVO, 0.85), 1.25)
+          quadros = []
+          for n in range(len(FRASES)):
+              ff("-i", f"f{n}.raw.wav", "-af", f"atempo={ritmo},apad=pad_dur=0.2", "-ar", "44100", "-ac", "1", f"f{n}.wav")
+              q = round(dur(f"f{n}.wav") * FPS)
+              if n == len(FRASES) - 1:
+                  q += max(int(ALVO * FPS) - sum(quadros) - q, 0)
+              ff("-i", f"f{n}.wav", "-af", "apad", "-t", str(q / FPS), f"g{n}.wav")
+              quadros.append(q)
+          open("lista.txt", "w").writelines(f"file 'g{n}.wav'\n" for n in range(len(FRASES)))
+          ff("-f", "concat", "-i", "lista.txt", "fala.wav")
+          ff("-i", "fala.wav", "-af", "apad=pad_dur=3", "voz.wav")
+          fim = f"PARTE {N + 1}..." if N < len(EPS) else "FIM"
+          json.dump({"frases": FRASES, "quadros": quadros, "fps": FPS, "planos": [c[0] for c in EPS[N - 1]], "huds": [c[2] for c in EPS[N - 1]], "titulo": f"PARTE {N}", "fim": fim}, open("dados.json", "w"))
+          FIM
+          python voz.py
+      - name: Animar em 3D
+        run: |
+          cat > cena.py <<'FIM'
+          import bpy, json, math, os
+          from mathutils import Vector
+
+          dados = json.load(open("dados.json"))
+          bpy.ops.wm.read_factory_settings(use_empty=True)
+          cena = bpy.context.scene
+          materiais = {}
+
+
+          def mat(cor):
+              if cor not in materiais:
+                  m = bpy.data.materials.new(str(cor))
+                  m.use_nodes = True
+                  p = m.node_tree.nodes["Principled BSDF"]
+                  p.inputs["Base Color"].default_value = (*cor, 1)
+                  p.inputs["Roughness"].default_value = 0.5
+                  materiais[cor] = m
+              return materiais[cor]
+
+
+          def brilho(nome):
+              m = bpy.data.materials.new(nome)
+              m.use_nodes = True
+              nos = m.node_tree.nodes
+              e = nos.new("ShaderNodeEmission")
+              m.node_tree.links.new(e.outputs[0], nos["Material Output"].inputs["Surface"])
+              return m, e
+
+
+          def pronto(o, m, pai, liso=True):
+              o.data.materials.append(m)
+              if liso:
+                  for f in o.data.polygons:
+                      f.use_smooth = True
+              if pai:
+                  o.parent = pai
+              return o
+
+
+          def esfera(pos, tam, cor, pai=None, m=None):
+              bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=pos)
+              o = bpy.context.object
+              o.scale = tam
+              return pronto(o, m or mat(cor), pai)
+
+
+          def bloco(pos, tam, cor, pai=None):
+              bpy.ops.mesh.primitive_cube_add(size=1, location=pos)
+              o = bpy.context.object
+              o.scale = tam
+              b = o.modifiers.new("b", "BEVEL")
+              b.width = 0.06
+              return pronto(o, mat(cor), pai, False)
+
+
+          def cone(pos, raio, alt, m, pai=None, rot=(0, 0, 0), lados=6):
+              bpy.ops.mesh.primitive_cone_add(vertices=lados, radius1=raio, depth=alt, location=pos, rotation=rot)
+              return pronto(bpy.context.object, m, pai, False)
+
+
+          def tubo(a, b, raio, cor, pai=None):
+              a, b = Vector(a), Vector(b)
+              bpy.ops.mesh.primitive_cylinder_add(radius=raio, depth=(b - a).length, location=(a + b) / 2)
+              o = bpy.context.object
+              o.rotation_mode = "QUATERNION"
+              o.rotation_quaternion = (b - a).to_track_quat("Z", "Y")
+              return pronto(o, mat(cor), pai)
+
+
+          def grupo():
+              e = bpy.data.objects.new("g", None)
+              cena.collection.objects.link(e)
+              return e
+
+
+          PELE, BRANCO, PRETO = (0.62, 0.33, 0.2), (0.9, 0.9, 0.88), (0.01, 0.008, 0.012)
+
+
+          def pessoa(roupa, cabelo, estilo, iris):
+              g = grupo()
+              r = {}
+              esfera((0, 0, 1.2), (0.46, 0.34, 0.7), roupa, g)
+              bloco((0, 0, 0.95), (0.86, 0.62, 0.14), (0.35, 0.18, 0.02), g)
+              for s in (-1, 1):
+                  tubo((s * 0.22, 0, 0.1), (s * 0.22, 0, 0.75), 0.15, (0.02, 0.025, 0.05), g)
+                  esfera((s * 0.22, -0.1, 0.07), (0.18, 0.28, 0.11), PRETO, g)
+                  tubo((s * 0.4, 0, 1.6), (s * 0.68, -0.08, 0.95), 0.11, roupa, g)
+                  esfera((s * 0.71, -0.1, 0.87), (0.13, 0.13, 0.13), PELE, g)
+              esfera((0, 0, 2.38), (0.62, 0.56, 0.62), PELE, g)
+              esfera((0, 0.1, 2.65), (0.67, 0.6, 0.44), cabelo, g)
+              if estilo == "espetado":
+                  for x, z, a in ((-0.45, 2.95, -0.7), (-0.2, 3.12, -0.3), (0.08, 3.18, 0.1), (0.35, 3.05, 0.55), (-0.1, 3.0, -0.1)):
+                      cone((x, -0.05, z), 0.2, 0.55, mat(cabelo), g, (0, a, 0))
+              if estilo == "longo":
+                  esfera((0, 0.28, 2.0), (0.68, 0.32, 0.9), cabelo, g)
+              if estilo == "velho":
+                  esfera((0, -0.3, 1.85), (0.4, 0.28, 0.45), cabelo, g)
+              for s in (-1, 1):
+                  esfera((s * 0.23, -0.5, 2.38), (0.15, 0.09, 0.18), BRANCO, g)
+                  esfera((s * 0.23, -0.58, 2.37), (0.09, 0.04, 0.12), iris, g)
+                  esfera((s * 0.23, -0.62, 2.37), (0.045, 0.02, 0.06), PRETO, g)
+                  esfera((s * 0.20, -0.64, 2.43), (0.028, 0.012, 0.028), BRANCO, g)
+                  r[s] = bloco((s * 0.23, -0.58, 2.64), (0.25, 0.05, 0.05), PRETO, g)
+              esfera((0, -0.58, 2.2), (0.055, 0.06, 0.055), PELE, g)
+              r["boca"] = esfera((0, -0.67 if estilo == "velho" else -0.54, 2.04), (0.13, 0.05, 0.03), (0.18, 0.01, 0.02), g)
+              return g, r
+
+
+          def humor(r, tipo, k):
+              ang = {"neutro": 0, "triste": -0.35, "raiva": 0.42, "surpresa": 0, "feliz": -0.08}[tipo]
+              for s in (-1, 1):
+                  r[s].rotation_euler.y = -s * ang
+                  r[s].location.z = 2.72 if tipo == "surpresa" else 2.62
+              larg, alt = 0.13, 0.03
+              if tipo == "feliz":
+                  larg, alt = 0.18, 0.06
+              if tipo == "surpresa":
+                  larg, alt = 0.09, 0.12
+              r["boca"].scale = (larg, 0.05, alt)
+
+
+          def mostrar(g, sim):
+              for o in g.children:
+                  o.hide_render = not sim
+
+
+          bloco((0, 0, -0.12), (26, 26, 0.24), (0.05, 0.06, 0.1))
+          for i in range(12):
+              a = math.pi * i / 11
+              x, y = math.cos(a) * 7, 2 + math.sin(a) * 3.5
+              tubo((x, y, 0), (x, y, 5.5), 0.38, (0.22, 0.2, 0.3))
+              bloco((x, y, 5.6), (1.1, 1.1, 0.35), (0.3, 0.27, 0.38))
+          lua, elua = brilho("lua")
+          elua.inputs["Color"].default_value = (0.7, 0.75, 1, 1)
+          elua.inputs["Strength"].default_value = 1.5
+          esfera((3.2, 8, 6.5), (0.9, 0.9, 0.9), None, m=lua)
+
+          heroi = pessoa((0.03, 0.09, 0.35), (0.012, 0.01, 0.016), "espetado", (0.05, 0.2, 0.7))
+          rival = pessoa((0.4, 0.015, 0.02), (0.75, 0.45, 0.05), "espetado", (0.5, 0.05, 0.02))
+          amiga = pessoa((0.04, 0.3, 0.2), (0.35, 0.05, 0.03), "longo", (0.05, 0.35, 0.1))
+          mestre = pessoa((0.16, 0.05, 0.3), (0.75, 0.75, 0.75), "velho", (0.2, 0.2, 0.25))
+          gente = {"H": heroi, "R": rival, "A": amiga, "M": mestre}
+
+          runa, erun = brilho("runa")
+          pedra = grupo()
+          cone((0, 0.9, 1.7), 1.05, 3.4, mat((0.1, 0.1, 0.14)), pedra, lados=7)
+          cone((0, 0.25, 2.0), 0.34, 0.75, runa, pedra, lados=4)
+          cone((0, 0.25, 1.3), 0.34, 0.75, runa, pedra, (math.pi, 0, 0), 4)
+          aura, eaura = brilho("aura")
+          orbes = []
+          for i in range(14):
+              o = grupo()
+              esfera((0, 0, 0), (0.09, 0.09, 0.09), None, o, aura)
+              orbes.append(o)
+
+          luz_poder = bpy.data.objects.new("lp", bpy.data.lights.new("lp", "POINT"))
+          cena.collection.objects.link(luz_poder)
+          camera = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+          cena.collection.objects.link(camera)
+          cena.camera = camera
+          camera.data.lens = 50
+          sol = bpy.data.objects.new("sol", bpy.data.lights.new("sol", "SUN"))
+          sol.data.energy = 2.2
+          sol.rotation_euler = (math.radians(50), math.radians(-30), 0)
+          cena.collection.objects.link(sol)
+          mundo = bpy.data.worlds.new("m")
+          mundo.use_nodes = True
+          mundo.node_tree.nodes["Background"].inputs["Color"].default_value = (0.03, 0.035, 0.11, 1)
+          cena.world = mundo
+
+          cena.render.engine = "CYCLES"
+          cena.cycles.samples = 10
+          cena.cycles.use_denoising = False
+          cena.cycles.max_bounces = 3
+          cena.render.resolution_x = 486
+          cena.render.resolution_y = 864
+          cena.render.use_persistent_data = True
+          cena.view_settings.view_transform = "Standard"
+
+          AZUL, ROXO, OURO, VERM, VERDE = (0.05, 0.4, 1), (0.55, 0.08, 1), (1, 0.65, 0.05), (1, 0.05, 0.03), (0.08, 1, 0.3)
+          # quem: (x, y, humor) | pedra: cor ou None | poder: (x das orbes, cor) | alvo | distancia
+          P = {
+              "mundo": ({"H": (-1.7, -0.6, "neutro"), "A": (1.7, -0.6, "neutro")}, AZUL, None, (0, 0, 2.0), 10.5),
+              "pedra": ({}, AZUL, None, (0, 0.5, 2.0), 8.0),
+              "heroi": ({"H": (0, 0, "neutro")}, None, None, (0, 0, 2.3), 5.0),
+              "triste": ({"H": (0, 0, "triste")}, None, None, (0, 0, 2.3), 4.8),
+              "susto": ({"H": (0, 0, "surpresa")}, None, None, (0, 0, 2.4), 4.2),
+              "raiva": ({"H": (0, 0, "raiva")}, None, None, (0, 0, 2.4), 4.2),
+              "feliz": ({"H": (0, 0, "feliz")}, None, None, (0, 0, 2.3), 5.0),
+              "toca": ({"H": (-1.3, -0.5, "neutro")}, AZUL, None, (-0.4, 0, 2.0), 7.5),
+              "roxo": ({"H": (-1.4, -0.5, "surpresa")}, ROXO, (0, ROXO), (-0.3, 0, 2.0), 8.5),
+              "ouro": ({"R": (1.4, -0.5, "feliz")}, OURO, (1.4, OURO), (0.3, 0, 2.0), 8.5),
+              "rival": ({"R": (0, 0, "feliz")}, None, None, (0, 0, 2.3), 5.0),
+              "rivalraiva": ({"R": (0, 0, "raiva")}, None, None, (0, 0, 2.4), 4.5),
+              "duelo": ({"H": (-1.35, 0, "raiva"), "R": (1.35, 0, "raiva")}, None, None, (0, 0, 2.0), 9.0),
+              "ataque": ({"H": (-1.35, 0, "raiva"), "R": (1.35, 0, "surpresa")}, None, (0.4, ROXO), (0, 0, 2.0), 9.0),
+              "golpe": ({"H": (-1.35, 0, "surpresa"), "R": (1.35, 0, "raiva")}, None, (-0.5, VERM), (0, 0, 2.0), 9.0),
+              "amiga": ({"A": (0, 0, "feliz")}, None, None, (0, 0, 2.3), 5.0),
+              "amigatriste": ({"A": (0, 0, "triste")}, None, None, (0, 0, 2.3), 4.8),
+              "cura": ({"A": (-1.0, 0, "neutro"), "H": (1.0, 0, "triste")}, None, (0.9, VERDE), (0, 0, 2.0), 8.0),
+              "dupla": ({"H": (-1.0, 0, "feliz"), "A": (1.0, 0, "feliz")}, None, None, (0, 0, 2.1), 7.8),
+              "mestre": ({"M": (0, 0, "neutro")}, None, None, (0, 0, 2.2), 5.0),
+              "treino": ({"M": (-1.3, 0, "neutro"), "H": (1.2, 0, "raiva")}, None, (1.2, ROXO), (0, 0, 2.0), 9.0),
+              "poder": ({"H": (0, 0, "raiva")}, None, (0, ROXO), (0, 0, 2.0), 6.5),
+              "sombra": ({}, VERM, (0, VERM), (0, 0.5, 2.2), 8.0),
+          }
+
+          os.makedirs("quadros", exist_ok=True)
+          total = 0
+          for n, qtd in enumerate(dados["quadros"]):
+              quem, cor_pedra, poder, alvo, dist = P[dados["planos"][n]]
+              for k in range(qtd):
+                  a = k / max(qtd - 1, 1)
+                  t = total / 12
+                  for nome, (g, r) in gente.items():
+                      mostrar(g, nome in quem)
+                      if nome in quem:
+                          x, y, h = quem[nome]
+                          g.location = (x, y, math.sin(t * 2.5 + x) * 0.025)
+                          humor(r, h, total)
+                  mostrar(pedra, cor_pedra is not None)
+                  if cor_pedra:
+                      erun.inputs["Color"].default_value = (*cor_pedra, 1)
+                      erun.inputs["Strength"].default_value = 2 + math.sin(t * 5)
+                  for i, o in enumerate(orbes):
+                      mostrar(o, poder is not None)
+                      if poder:
+                          px = poder[0]
+                          ang = i * 0.9 + t * 3
+                          raio = 0.75 + (i % 3) * 0.2
+                          o.location = (px + math.cos(ang) * raio, math.sin(ang) * raio - 0.3, 0.4 + ((i * 0.23 + t * 0.7) % 1) * 3)
+                  if poder:
+                      eaura.inputs["Color"].default_value = (*poder[1], 1)
+                      eaura.inputs["Strength"].default_value = 4
+                      luz_poder.location = (poder[0], -1.2, 2)
+                      luz_poder.data.color = poder[1]
+                      luz_poder.data.energy = 150 + math.sin(t * 9) * 50
+                  else:
+                      luz_poder.location = (-2.5, -3, 3.5)
+                      luz_poder.data.color = (1, 0.8, 0.65)
+                      luz_poder.data.energy = 220
+                  alvo_v = Vector(alvo)
+                  zoom = 1 - 0.14 * a if n % 2 == 0 else 0.86 + 0.14 * a
+                  camera.location = alvo_v + Vector((math.sin(a * 0.6 - 0.3) * 0.9, -dist * zoom, 0.3))
+                  camera.rotation_euler = (alvo_v - camera.location).to_track_quat("-Z", "Y").to_euler()
+                  cena.render.filepath = os.path.abspath(f"quadros/{total:05d}.png")
+                  bpy.ops.render.render(write_still=True)
+                  total += 1
+          FIM
+          env -u LD_LIBRARY_PATH /usr/bin/blender -b --python-exit-code 1 -P cena.py > blender.log || (tail -40 blender.log; exit 1)
+      - name: Montar video
+        run: |
+          cat > juntar.py <<'FIM'
+          import json, os, subprocess, textwrap
+          from PIL import Image, ImageDraw, ImageFont
+
+          dados = json.load(open("dados.json"))
+          fonte = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 44)
+          total = 0
+          for frase, qtd, hud in zip(dados["frases"], dados["quadros"], dados["huds"]):
+              for k in range(qtd):
+                  arq = f"quadros/{total:05d}.png"
+                  img = Image.open(arq).convert("RGB").resize((720, 1280), Image.LANCZOS)
+                  d = ImageDraw.Draw(img)
+                  d.multiline_text((360, 1020), textwrap.fill(frase.upper(), 22), font=fonte, fill=(255, 225, 90), anchor="mm", align="center", stroke_width=7, stroke_fill=(20, 12, 24))
+                  if total < 36:
+                      d.multiline_text((360, 150), textwrap.fill(dados["titulo"], 18), font=fonte, fill=(120, 200, 255), anchor="mm", align="center", stroke_width=7, stroke_fill=(20, 12, 24))
+                  if hud and k > 8:
+                      d.rounded_rectangle((90, 250, 630, 360), radius=24, fill=(15, 10, 35), outline=(150, 90, 255), width=6)
+                      d.text((360, 305), hud, font=fonte, fill=(255, 255, 255), anchor="mm")
+                  img.save(arq)
+                  total += 1
+          for k in range(36):
+              img = Image.new("RGB", (720, 1280), (0, 0, 0))
+              ImageDraw.Draw(img).text((360, 640), dados["fim"], font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 90), fill=(255, 255, 255), anchor="mm")
+              img.save(f"quadros/{total:05d}.png")
+              total += 1
+          os.makedirs("site", exist_ok=True)
+          subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(dados["fps"]), "-i", "quadros/%05d.png", "-i", "voz.wav", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "24", "-c:a", "aac", "-shortest", "-movflags", "+faststart", "site/video.mp4"], check=True)
+          FIM
+          python juntar.py
+      - name: Musica triste
+        run: |
+          cat > musica.py <<'FIM'
+          import math, struct, subprocess, wave
+          R = 22050
+          dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "site/video.mp4"]))
+          som = [0.0] * int(dur * R)
+          acordes = [(220, 261.63, 329.63), (174.61, 220, 261.63), (130.81, 196, 329.63), (196, 246.94, 293.66)]
+          t, i = 0.0, 0
+          while t < dur:
+              acorde = acordes[(i // 6) % 4]
+              nota = acorde[(0, 1, 2, 1, 2, 1)[i % 6]] * 2
+              notas = [(nota, 0.5)] + ([(acorde[0] / 2, 0.45)] if i % 6 == 0 else [])
+              for f, forca in notas:
+                  ini = int(t * R)
+                  for k in range(min(int(2.2 * R), len(som) - ini)):
+                      s = k / R
+                      env = min(s * 80, 1) * math.exp(-s * 2.2)
+                      som[ini + k] += forca * env * (math.sin(2 * math.pi * f * s) + 0.3 * math.sin(4 * math.pi * f * s))
+              t += 0.55
+              i += 1
+          pico = max(map(abs, som))
+          w = wave.open("musica.wav", "wb")
+          w.setparams((1, 2, R, 0, "NONE", ""))
+          w.writeframes(b"".join(struct.pack("<h", int(v / pico * 26000)) for v in som))
+          w.close()
+          filtro = f"[0:a]loudnorm=I=-15:TP=-1.5,aresample=44100[v];[1:a]aresample=44100,volume=0.22,afade=t=out:st={max(dur - 2, 0)}:d=2[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
+          subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "site/video.mp4", "-i", "musica.wav", "-filter_complex", filtro, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-movflags", "+faststart", "final.mp4"], check=True)
+          subprocess.run(["mv", "final.mp4", "site/video.mp4"], check=True)
+          FIM
+          python musica.py
+      - run: mv site/video.mp4 rank-${{ matrix.ep }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rank-${{ matrix.ep }}
+          path: rank-${{ matrix.ep }}.mp4
+  publicar:
+    needs: episodio
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rank-*
+          merge-multiple: true
+          path: site
+      - name: Criar pagina
+        run: |
+          cat > indice.py <<'FIM'
+          import os
+          v = os.environ.get("GITHUB_RUN_ID", "1")
+          h = '<meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="background:#111;color:#fff;text-align:center;font-family:sans-serif">'
+          for n in range(1, 21):
+              if os.path.exists(f"site/rank-{n}.mp4"):
+                  h += f'<h2>Parte {n}</h2><video src="rank-{n}.mp4?v={v}" controls preload="metadata" playsinline style="max-width:100%;max-height:80vh"></video><p><a style="color:#8cf" href="rank-{n}.mp4" download>Baixar parte {n}</a></p>'
+          open("site/index.html", "w", encoding="utf-8").write(h)
+          FIM
+          python indice.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: pagina
+        uses: actions/deploy-pages@v4
